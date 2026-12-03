@@ -57,6 +57,35 @@ REPOS_DIR = DATA_DIR / "repos"
 
 MANUAL_BASE = "https://inter-mediator.info/ja/"
 
+# Web sites crawled into the "manual" source. Each site crawls the pages below its base URL.
+#   include_top: index the base page itself (the manual's top page is only a list of links)
+#   cache:       crawl cache directory (the manual keeps data/manual for existing caches)
+#   exclude:     section of config/exclude.yaml with exclude_paths / exclude_prefixes / titles
+#   seeds:       pages to start from besides the base page (links that only JavaScript draws:
+#                the menu of inter-mediator.com is built in the browser from its database)
+SITES = {
+    "info": {"base": MANUAL_BASE, "lang": "ja", "include_top": False,
+             "cache": MANUAL_CACHE_DIR, "exclude": "manual"},
+    "com": {"base": "https://inter-mediator.com/ja/", "lang": "ja", "include_top": True,
+            "cache": DATA_DIR / "site-com", "exclude": "site_com",
+            "seeds": ["manifesto.html", "summary.html", "articles.html", "courseware.html",
+                      "event2019.html", "cases.html", "isp.html", "news.html"]},
+    "org": {"base": "https://inter-mediator.org/", "lang": "en", "include_top": True,
+            "cache": DATA_DIR / "site-org", "exclude": "site_org"},
+}
+
+
+def source_label(source: str, url: str = "", short: bool = False) -> str:
+    """Japanese label of a source; pages of the other web sites are not the manual."""
+    if source == "manual" and url and not url.startswith(MANUAL_BASE):
+        return "Webサイト"
+    return {"manual": "マニュアル", "samples": "サンプル",
+            "code": "ソース" if short else "ソースコード"}.get(source, source)
+
+
+# Sites to crawl, comma separated (e.g. "info" to take only the manual)
+SITE_NAMES = [n.strip() for n in _env("SITES", "info,com,org").split(",") if n.strip() in SITES]
+
 REPOS = {
     "code": {
         "url": "https://github.com/INTER-Mediator/INTER-Mediator",

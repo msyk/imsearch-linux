@@ -84,7 +84,7 @@ footer a { color: var(--muted); }
     <textarea id="q" placeholder="例: 一覧から詳細ページに切り替えるには？（Ctrl/⌘+Enter で回答）" maxlength="500" required></textarea>
     <div class="row">
       <div class="opts">
-        <label><input type="checkbox" name="src" value="manual" checked>マニュアル</label>
+        <label><input type="checkbox" name="src" value="manual" checked>マニュアル・Webサイト</label>
         <label><input type="checkbox" name="src" value="samples" checked>サンプル</label>
         <label><input type="checkbox" name="src" value="code" checked>ソースコード</label>
       </div>
@@ -118,6 +118,9 @@ footer a { color: var(--muted); }
 "use strict";
 const $ = (s) => document.querySelector(s);
 const SRC_LABEL = { manual: "マニュアル", samples: "サンプル", code: "ソースコード" };
+// pages of inter-mediator.com / .org are stored with the manual
+const srcLabel = (h) => h.source === "manual" && !String(h.url || "").startsWith("https://inter-mediator.info/")
+  ? "Webサイト" : (SRC_LABEL[h.source] || h.source);
 let controller = null;
 
 // ---------- minimal, safe Markdown renderer (escape first, then a few constructs) ----------
@@ -178,7 +181,7 @@ function renderSources(items, head, showContent = false) {
   $("#sources-head").textContent = head;
   $("#sources").innerHTML = items.map((h) => `
     <li id="src-${h.n}">
-      <div class="src-title"><span class="num">[${h.n}]</span><span class="tag ${esc(h.source)}">${SRC_LABEL[h.source] || esc(h.source)}</span>${(h.via || []).includes("prereq") ? `<span class="tag prereq" title="上位のサンプルが使っている設定の説明">前提の設定</span>` : ""}
+      <div class="src-title"><span class="num">[${h.n}]</span><span class="tag ${esc(h.source)}">${esc(srcLabel(h))}</span>${(h.via || []).includes("prereq") ? `<span class="tag prereq" title="上位のサンプルが使っている設定の説明">前提の設定</span>` : ""}
         <a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.title)}</a></div>
       <div class="excerpt">${esc(h.excerpt)}</div>
       <div class="url">${esc(h.url)}</div>

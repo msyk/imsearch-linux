@@ -19,7 +19,6 @@ from .retrieve import Hit, hybrid
 app = typer.Typer(add_completion=False, help="INTER-Mediator 開発者向け検索（ローカル RAG / Ollama・省メモリ版）")
 console = Console()
 
-SOURCE_LABEL = {"manual": "マニュアル", "samples": "サンプル", "code": "ソース"}
 
 
 def _log(*args, end="\n"):
@@ -35,7 +34,7 @@ def _excerpt(text: str, n: int = 160) -> str:
 def _print_sources(hits: list[Hit]):
     console.print("\n[bold]参考資料 / Sources[/]")
     for i, h in enumerate(hits, 1):
-        console.print(f"[cyan][{i}][/] [{SOURCE_LABEL.get(h.source, h.source)}] {h.title}\n    {h.url}",
+        console.print(f"[cyan][{i}][/] [{config.source_label(h.source, h.url, short=True)}] {h.title}\n    {h.url}",
                       highlight=False)
 
 
@@ -82,7 +81,7 @@ def search(
     table.add_column("タイトル / 抜粋", overflow="fold")
     table.add_column("score", justify="right")
     for i, (h, ex) in enumerate(rows, 1):
-        table.add_row(str(i), SOURCE_LABEL.get(h.source, h.source), h.kind,
+        table.add_row(str(i), config.source_label(h.source, h.url, short=True), h.kind,
                       f"[bold]{h.title}[/]\n{ex}\n[blue]{h.url}[/]", f"{h.score * 1000:.1f}\n{'+'.join(h.via)}")
     console.print(table)
 

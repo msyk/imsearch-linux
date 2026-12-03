@@ -157,7 +157,7 @@ SYSTEM_PROMPT = """あなたは Webアプリケーションフレームワーク
 def build_context(hits: list[Hit]) -> str:
     blocks = []
     for i, h in enumerate(hits, 1):
-        src = {"manual": "マニュアル", "samples": "サンプル", "code": "ソースコード"}.get(h.source, h.source)
+        src = config.source_label(h.source, h.url)
         blocks.append(f"[{i}] ({src}) {h.title}\nURL: {h.url}\n{h.content}")
     return "\n\n---\n\n".join(blocks)
 

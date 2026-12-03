@@ -69,6 +69,13 @@ INTER-Mediator でアプリケーションを開発する人が、自然言語�
   - `for-developers/migration.html`（移行ガイド）は現行版への移行情報なので対象に含める。
   - ページ内に部分的に残る旧バージョンの記述は、初期段階では除去しない（評価で問題が出たら対処）。
 
+### 3.1.1 Web サイト（https://inter-mediator.com/ja/、https://inter-mediator.org/）
+
+- マニュアルと同じクローラーで取り込み、情報源 `manual` に含める（ページのキーは `com:…`・`org:…`。マニュアルのキーとキャッシュ `data/manual` は従来のまま）。検索結果では「Webサイト」と表示する。
+- **inter-mediator.com**: 製品紹介（`/ja/` 以下。トップ、マニフェスト、動作概要、特徴、学習コンテンツ、事例集、サービス提供者、News の 8 ページ）。過去の勉強会の告知（`event*.html`）は除外する。会場や申込方法の文面が「メールを送る」などの質問のベクトル検索で上位に入り、マニュアルの該当ページを候補から押し出したため（評価セットの Recall@5 が 86% → 79%。除外して 86% に戻る）。上部のメニューはブラウザ上で INTER-Mediator が DB から組み立てるため、静的な HTML にはリンクがない。メニューのページを `config.py` の `SITES["com"]["seeds"]` に起点として列挙している。トップページ自体も本文があるので索引に含める。
+- **inter-mediator.org**: INTER-Mediator Directive Committee の紹介（英語の 1 ページ。`lang=en`）。
+- クロール対象は `IMSEARCH_SITES`（既定 `info,com,org`）で選ぶ。除外・タイトルの上書きは `config/exclude.yaml` の `site_com`・`site_org`。
+
 ### 3.2 ソースコード（https://github.com/INTER-Mediator/INTER-Mediator）
 
 - 既定ブランチ `master`、主言語 PHP、約 38MB。

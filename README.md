@@ -1,6 +1,6 @@
 # imsearch — INTER-Mediator 開発者向け検索（ローカル RAG・省メモリ版）
 
-INTER-Mediator の日本語マニュアル（https://inter-mediator.info/ja/）、本体のソースコード、サンプルアプリ（INTER-Mediator_Samples）を情報源にして検索し、Ollama 上の LLM（またはさくらのクラウドの「さくらの AI Engine」）で回答を作ります。
+INTER-Mediator の日本語マニュアル（https://inter-mediator.info/ja/）と Web サイト（https://inter-mediator.com/ja/、https://inter-mediator.org/）、本体のソースコード、サンプルアプリ（INTER-Mediator_Samples）を情報源にして検索し、Ollama 上の LLM（またはさくらのクラウドの「さくらの AI Engine」）で回答を作ります。
 
 これは Mac（64GB）向けに作った imsearch と同じ機能・同じコマンドを、**メモリ 2GB・GPU なしの Ubuntu Linux** で動くように調整した版です（メモリ 4GB 以上なら回答に使う資料を増やす設定に自動で切り替わります）。LLM を「さくらの AI Engine」の API に任せれば、**メモリ 1GB** でも動きます（[後述](#llm-をさくらの-ai-engine-で使うメモリ-1gb)）。設計の全体像は [docs/DESIGN.md](docs/DESIGN.md)、Mac 版からの変更点は [docs/LOWMEM.md](docs/LOWMEM.md) を参照してください。
 
@@ -48,7 +48,7 @@ git clone https://github.com/msyk/imsearch-linux.git && cd imsearch-linux
 
 ```bash
 .venv/bin/imsearch ingest                 # 取り込み（2回目以降は差分のみ）
-.venv/bin/imsearch ingest -s manual       # 情報源を指定して更新
+.venv/bin/imsearch ingest -s manual       # 情報源を指定して更新（manual はマニュアルと Web サイト）
 .venv/bin/imsearch ingest --no-update     # ネットワークにアクセスせず、キャッシュから再索引
 .venv/bin/imsearch ingest --no-describe   # サンプルの説明文を LLM で作らない（速い）
 
@@ -218,7 +218,7 @@ API の利用回数の目安（無料枠は 2026 年 11 月時点で、月にチ
 | ファイル | 内容 |
 |---|---|
 | `imsearch.env` | 上記の環境設定（`imsearch.env.example` をコピー） |
-| `config/exclude.yaml` | 除外するマニュアルページ（旧バージョン）、ページタイトルの上書き、サンプル・コードの対象範囲 |
+| `config/exclude.yaml` | 除外するマニュアルページ（旧バージョン）、ページタイトルの上書き（Web サイトは `site_com`・`site_org`）、サンプル・コードの対象範囲 |
 | `config/glossary.yaml` | 日英用語集（英語の質問の翻訳と回答の英訳、日本語の質問への英語の検索語の追加に使う） |
 | `eval/questions.yaml` | 検索精度の評価セット |
 
@@ -226,7 +226,7 @@ API の利用回数の目安（無料枠は 2026 年 11 月時点で、月にチ
 
 ```
 imsearch/
-  crawl.py          マニュアルのクロール（ETag による差分取得、旧版ページの警告）
+  crawl.py          マニュアル・Web サイトのクロール（ETag による差分取得、旧版ページの警告）
   parse_html.py     マニュアル → 見出し単位チャンク／定義ファイルのキー／API 項目
   parse_code.py     tree-sitter で PHP/JS をクラス・メソッド単位に分割
   parse_samples.py  サンプル → 概要（LLM 説明付き）／ページファイル／定義ファイル／スキーマ
@@ -252,4 +252,4 @@ scripts/setup-ubuntu.sh    Ubuntu 用セットアップ
 
 [MIT License](LICENSE)
 
-このリポジトリには索引やクロール結果は含みません（`imsearch ingest` で各自の環境に作成します）。取り込み対象の [INTER-Mediator](https://github.com/INTER-Mediator/INTER-Mediator) と [INTER-Mediator_Samples](https://github.com/INTER-Mediator/INTER-Mediator_Samples) は MIT License、マニュアル（https://inter-mediator.info/ja/）の権利はその著作者に帰属します。作成した索引を配布・公開する場合は、それぞれの表記に従ってください。
+このリポジトリには索引やクロール結果は含みません（`imsearch ingest` で各自の環境に作成します）。取り込み対象の [INTER-Mediator](https://github.com/INTER-Mediator/INTER-Mediator) と [INTER-Mediator_Samples](https://github.com/INTER-Mediator/INTER-Mediator_Samples) は MIT License、マニュアル（https://inter-mediator.info/ja/）と Web サイト（https://inter-mediator.com/、https://inter-mediator.org/）の権利はその著作者に帰属します。作成した索引を配布・公開する場合は、それぞれの表記に従ってください。

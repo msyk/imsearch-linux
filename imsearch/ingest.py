@@ -5,7 +5,7 @@ import hashlib
 import subprocess
 
 from . import config, llm, store
-from .crawl import crawl, page_path
+from .crawl import cached_pages, crawl, page_path
 from .parse_code import repo_code_chunks
 from .parse_html import parse_manual_page
 from .parse_samples import SampleUnit, sample_chunks
@@ -65,11 +65,11 @@ def ingest(sources=SOURCES, update: bool = True, describe: bool = True, log=prin
     for src in sources:
         log(f"[bold]== {src}[/]")
         if src == "manual":
-            pages = crawl(log=log) if update else _cached_pages()
+            pages = crawl(log=log) if update else cached_pages()
             chunks = []
             for rel, p in pages.items():
                 html = page_path(p).read_text(encoding="utf-8")
-                chunks += parse_manual_page(rel, p["url"], p.get("title", ""), html)
+                chunks += parse_manual_page(rel, p["url"], p.get("title", ""), html, p.get("lang", "ja"))
         elif src == "code":
             if update:
                 update_repo("code", log)
@@ -86,19 +86,3 @@ def ingest(sources=SOURCES, update: bool = True, describe: bool = True, log=prin
         store.sync_source(con, src, chunks, llm.embed, log=log)
     con.close()
 
-
-def _cached_pages() -> dict:
-    """Use the crawl cache without network access."""
-    import json
-
-    from .crawl import is_excluded
-    saved = config.MANUAL_CACHE_DIR / "_pages.json"
-    if saved.exists():
-        return {k: v for k, v in json.loads(saved.read_text()).items() if not is_excluded(k)}
-    pages = {}
-    for f in sorted(config.MANUAL_CACHE_DIR.glob("*.html")):
-        rel = f.name.replace("__", "/")
-        if rel == "index.html" or is_excluded(rel):
-            continue
-        pages[rel] = {"url": config.MANUAL_BASE + rel, "path": f.name, "title": ""}
-    return pages

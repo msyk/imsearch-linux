@@ -20,15 +20,18 @@ def clean_ws(s: str) -> str:
 
 
 # Link texts that say nothing about the target page ("こちらのページ" etc.)
+SITE_SUFFIX = re.compile(r"(?:\s+-\s+Product Information)?\s+-\s+INTER-Mediator$")
 GENERIC_LINK = re.compile(r"^(?:こちら|ここ|これ|詳細|詳しく|参照|リンク|→|＞|>)")
 
 
-def resolve_page_title(rel: str, link_title: str, html: str) -> str:
+def resolve_page_title(key: str, link_title: str, html: str) -> str:
     """Title of a manual page: config override > descriptive link text > the page's own headings.
 
     The crawler records the text of the first link to each page; for pages only linked as
     "こちらのページ" that is useless, and some pages have neither <title> nor a page-level h1."""
-    override = (config.exclude_config()["manual"].get("titles") or {}).get(rel)
+    from .crawl import site_exclude, split_key
+    site, rel = split_key(key)
+    override = (site_exclude(site).get("titles") or {}).get(rel)
     if override:
         return clean_ws(override)
     t = clean_ws(link_title or "")
@@ -37,11 +40,12 @@ def resolve_page_title(rel: str, link_title: str, html: str) -> str:
     tree = HTMLParser(html)
     tt = tree.css_first("title")
     if tt and tt.text(strip=True):
-        return clean_ws(tt.text(strip=True))
+        # inter-mediator.com: "<page> - Product Information - INTER-Mediator"
+        return SITE_SUFFIX.sub("", clean_ws(tt.text(strip=True))) or clean_ws(tt.text(strip=True))
     root = tree.css_first("article") or tree.body
     h1s = [clean_ws(h.text(strip=True)) for h in (root.css("h1") if root else [])]
     h1s = [h for h in h1s if h]
-    return "・".join(h1s[:3]) or rel
+    return "・".join(h1s[:3]) or key
 
 
 def html_to_markdown(html: str) -> tuple[str, str]:
@@ -92,10 +96,16 @@ def _api_symbols(text: str) -> list[str]:
     return [s for s in dict.fromkeys(API_HEAD.findall(text)) if s not in NOT_API]
 
 
-def parse_manual_page(rel: str, url: str, title: str, html: str) -> list[Chunk]:
+def parse_manual_page(rel: str, url: str, title: str, html: str, lang: str = "ja") -> list[Chunk]:
+    """rel: page key from the crawler ("for-developers/x.html", or "com:..." for other sites)."""
+    from .crawl import MAIN_SITE, split_key
+    site, path = split_key(rel)
     _, md = html_to_markdown(html)
     page_title = resolve_page_title(rel, title, html)
-    category = rel.split("/")[0] if "/" in rel else ""
+    if site == MAIN_SITE:
+        category = path.split("/")[0] if "/" in path else ""
+    else:
+        category = f"site-{site}"
     chunks: list[Chunk] = []
 
     for i, (path, level, body) in enumerate(_sections(md)):
@@ -112,7 +122,7 @@ def parse_manual_page(rel: str, url: str, title: str, html: str) -> list[Chunk]:
         for j, part in enumerate(split_text(body)):
             text = f"# {head_path}\n\n{part}" if kind == "section" else f"# {head_path}\n\n`{last}`\n\n{part}"
             chunks.append(Chunk(
-                source="manual", kind=kind, lang="ja", title=head_path, url=url,
+                source="manual", kind=kind, lang=lang, title=head_path, url=url,
                 content=text, symbol=symbol, ckey=f"manual|{rel}|{i}|{j}",
                 extra={"category": category},
             ))
@@ -126,7 +136,7 @@ def parse_manual_page(rel: str, url: str, title: str, html: str) -> list[Chunk]:
             if len(desc) < 4:
                 continue
             chunks.append(Chunk(
-                source="manual", kind="definition_key", lang="ja",
+                source="manual", kind="definition_key", lang=lang,
                 title=f"{head_path} > '{key}'", url=url,
                 content=f"# {head_path}\n\n定義ファイルのキー `'{key}'`: {desc}",
                 symbol=key, ckey=f"manual|{rel}|key|{head_path}|{key}",

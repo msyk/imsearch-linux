@@ -1,4 +1,4 @@
-# 索引から除外するマニュアルページ（/ja/ からの相対パス）
+# 索引から除外するマニュアルページ（https://inter-mediator.info/ja/ からの相対パス）
 # 旧バージョン向けのページは含めない方針（docs/DESIGN.md §3.1）
 manual:
   exclude_paths:
@@ -21,6 +21,21 @@ manual:
   # ページのタイトルの上書き（リンク文言が「こちらのページ」しかなく、<title> もないページ）
   titles:
     for-developers/auth.html: 認証とアクセス権の設定
+
+# 製品サイト（https://inter-mediator.com/ja/ からの相対パス）。書き方は manual と同じ
+site_com:
+  exclude_paths:
+    - courceware.html                          # リンク切れ（courseware.html の綴り違い）
+    - docs-startup.html                        # リンク切れ
+  exclude_prefixes:
+    - event                                    # 過去の勉強会の告知（会場・申込方法）。開発の質問の検索を妨げる
+  titles:
+    index.html: INTER-Mediator 製品紹介
+
+# INTER-Mediator Directive Committee のサイト（https://inter-mediator.org/ からの相対パス）
+site_org:
+  titles:
+    index.html: INTER-Mediator Directive Committee（INTER-Mediator.org）
 
 # サンプルリポジトリで除外するディレクトリ（先頭一致）
 samples:
