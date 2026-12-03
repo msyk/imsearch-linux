@@ -48,6 +48,10 @@ button:disabled { opacity: .5; cursor: default; }
 .answer code { background: var(--code-bg); border-radius: 4px; padding: 1px 4px; font-size: .92em;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .answer pre code { background: none; padding: 0; }
+.answer .table-wrap { overflow-x: auto; margin: 10px 0; }
+.answer table { border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+.answer th, .answer td { border: 1px solid var(--line); padding: 5px 10px; text-align: left; vertical-align: top; }
+.answer th { background: var(--code-bg); font-weight: 600; }
 .answer a.cite { font-size: 12px; vertical-align: super; text-decoration: none; color: var(--accent); }
 .answer details { margin: 8px 0 12px; color: var(--muted); font-size: 13px; }
 .cursor::after { content: "▍"; color: var(--accent); animation: blink 1s steps(1) infinite; }
@@ -135,6 +139,26 @@ function inline(s) {
   s = s.replace(/\[(\d{1,2})\]/g, '<a class="cite" href="#src-$1">[$1]</a>');
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[+i]}</code>`);
 }
+// table rows: "| a | b |" (outer pipes optional); "\|" is a literal pipe
+const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+function cells(line) {
+  let s = line.trim().replace(/\\\|/g, "\u0001");
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|")) s = s.slice(0, -1);
+  return s.split("|").map((c) => c.trim().replace(/\u0001/g, "|"));
+}
+function table(head, sep, rows) {
+  const align = cells(sep).map((c) => (c.endsWith(":") ? (c.startsWith(":") ? "center" : "right") : ""));
+  const cell = (tag, c, j) => `<${tag}${align[j] ? ` style="text-align:${align[j]}"` : ""}>${inline(c)}</${tag}>`;
+  const n = cells(head).length;
+  const row = (line, tag) => {
+    const cs = cells(line).slice(0, n);
+    while (cs.length < n) cs.push("");
+    return `<tr>${cs.map((c, j) => cell(tag, c, j)).join("")}</tr>`;
+  };
+  return `<div class="table-wrap"><table><thead>${row(head, "th")}</thead>`
+    + `<tbody>${rows.map((r) => row(r, "td")).join("")}</tbody></table></div>`;
+}
 function md(text) {
   const out = [];
   let list = null, para = [];
@@ -149,6 +173,16 @@ function md(text) {
       const buf = [];
       while (++i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i]);
       out.push(`<pre><code>${buf.join("\n")}</code></pre>`);
+      continue;
+    }
+    if (line.includes("|") && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]) && lines[i + 1].includes("-")
+        && (lines[i + 1].includes("|") || line.trim().startsWith("|"))) {
+      flushPara(); flushList();
+      const rows = [];
+      let j = i + 2;
+      while (j < lines.length && lines[j].includes("|") && lines[j].trim()) rows.push(lines[j++]);
+      out.push(table(line, lines[i + 1], rows));
+      i = j - 1;
       continue;
     }
     let m;
